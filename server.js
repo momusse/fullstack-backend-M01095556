@@ -1,6 +1,6 @@
 const express = require("express");
 const cors = require("cors");
-const { MongoClient } = require("mongodb");
+const { MongoClient, ObjectId } = require("mongodb");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -28,13 +28,44 @@ app.get("/", (req, res) => {
   res.send("Server running");
 });
 
-// GET all lessons from MongoDB
+// GET all lessons
 app.get("/lessons", async (req, res) => {
   try {
     const lessons = await db.collection("lessons").find({}).toArray();
     res.json(lessons);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch lessons" });
+  }
+});
+
+// POST a new order
+app.post("/orders", async (req, res) => {
+  try {
+    const order = req.body;
+    const result = await db.collection("orders").insertOne(order);
+    res.status(201).json({ message: "Order created", insertedId: result.insertedId });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to create order" });
+  }
+});
+
+// PUT update any attribute of a lesson by _id
+app.put("/lessons/:id", async (req, res) => {
+  try {
+    const lessonId = req.params.id;
+    const updatedFields = req.body;
+
+    const result = await db
+      .collection("lessons")
+      .updateOne({ _id: new ObjectId(lessonId) }, { $set: updatedFields });
+
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ error: "Lesson not found" });
+    }
+
+    res.json({ message: "Lesson updated" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update lesson" });
   }
 });
 
