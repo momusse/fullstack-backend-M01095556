@@ -1,5 +1,7 @@
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
+const fs = require("fs");
 const { MongoClient, ObjectId } = require("mongodb");
 
 const app = express();
@@ -9,10 +11,22 @@ const MONGO_URI = process.env.MONGO_URI;
 app.use(cors());
 app.use(express.json());
 
-// Logger middleware (outputs every request to the server console)
+// Logger middleware
 app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
   next();
+});
+
+// Static file middleware for lesson images
+app.use("/images", (req, res) => {
+  const filePath = path.join(__dirname, "images", req.url);
+
+  fs.access(filePath, fs.constants.F_OK, (err) => {
+    if (err) {
+      return res.status(404).json({ error: "Image not found" });
+    }
+    res.sendFile(filePath);
+  });
 });
 
 let db;
