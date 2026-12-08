@@ -1,50 +1,47 @@
-const express = require('express');
-const cors = require('cors');
+const express = require("express");
+const cors = require("cors");
+const { MongoClient } = require("mongodb");
+
 const app = express();
+const PORT = process.env.PORT || 3000;
+const MONGO_URI = process.env.MONGO_URI;
 
 app.use(cors());
+app.use(express.json());
+
+// Logger middleware (outputs every request to the server console)
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+  next();
+});
+
+let db;
+
+async function connectDB() {
+  const client = new MongoClient(MONGO_URI);
+  await client.connect();
+  db = client.db("afterschool");
+  console.log("Connected to MongoDB Atlas");
+}
 
 app.get("/", (req, res) => {
   res.send("Server running");
 });
 
-app.get("/api/message", (req, res) => {
-  res.json({ msg: "Hello from backend API" });
+// GET all lessons from MongoDB
+app.get("/lessons", async (req, res) => {
+  try {
+    const lessons = await db.collection("lessons").find({}).toArray();
+    res.json(lessons);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch lessons" });
+  }
 });
 
-const lessons = [
-  {
-    id: 1,
-    subject: "Maths",
-    location: "London",
-    price: 20,
-    spaces: 5,
-  },
-  {
-    id: 2,
-    subject: "English",
-    location: "Harrow",
-    price: 15,
-    spaces: 5,
-  },
-  {
-    id: 3,
-    subject: "Science",
-    location: "Edgware",
-    price: 25,
-    spaces: 5,
-  },
-  {
-    id: 4,
-    subject: "History",
-    location: "Wembley",
-    price: 18,
-    spaces: 5,
-  },
-];
-
-app.get("/api/lessons", (req, res) => {
-  res.json(lessons);
-});
-
-app.listen(3000, () => console.log("Server started"));
+connectDB()
+  .then(() => {
+    app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
+  })
+  .catch((err) => {
+    console.error("Failed to connect to MongoDB:", err);
+  });
