@@ -83,6 +83,29 @@ app.put("/lessons/:id", async (req, res) => {
   }
 });
 
+// GET search lessons by subject, location, price, or spaces
+app.get("/search", async (req, res) => {
+  try {
+    const query = req.query.q || "";
+    const regex = new RegExp(query, "i");
+    const numericQuery = Number(query);
+
+    const filter = {
+      $or: [{ subject: regex }, { location: regex }],
+    };
+
+    if (!isNaN(numericQuery) && query.trim() !== "") {
+      filter.$or.push({ price: numericQuery });
+      filter.$or.push({ spaces: numericQuery });
+    }
+
+    const results = await db.collection("lessons").find(filter).toArray();
+    res.json(results);
+  } catch (error) {
+    res.status(500).json({ error: "Search failed" });
+  }
+});
+
 connectDB()
   .then(() => {
     app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
