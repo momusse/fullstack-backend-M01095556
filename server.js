@@ -106,6 +106,30 @@ app.get("/search", async (req, res) => {
   }
 });
 
+// GET enrolment count (total spaces purchased) for a specific lesson
+app.get("/enrolment/:lessonid", async (req, res) => {
+  try {
+    const lessonId = req.params.lessonid;
+    const orders = await db
+      .collection("orders")
+      .find({ lessonIDs: lessonId })
+      .toArray();
+
+    let enrolmentCount = 0;
+    for (const order of orders) {
+      for (const id of order.lessonIDs) {
+        if (id === lessonId) {
+          enrolmentCount++;
+        }
+      }
+    }
+
+    res.json({ lessonId: lessonId, enrolment: enrolmentCount });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch enrolment" });
+  }
+});
+
 connectDB()
   .then(() => {
     app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
